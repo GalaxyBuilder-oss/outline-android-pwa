@@ -31,5 +31,20 @@
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:theme="@style/Theme.OutlineWrapper" />
+
+        <!-- Layar native read-first (§14): beranda koleksi/search, pohon, reader -->
+        <activity
+            android:name=".NativeHomeActivity"
+            android:exported="false"
+            android:theme="@style/Theme.OutlineWrapper" />
+        <activity
+            android:name=".NativeTreeActivity"
+            android:exported="false"
+            android:theme="@style/Theme.OutlineWrapper" />
+        <activity
+            android:name=".NativeReaderActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.OutlineWrapper" />
     </application>
 </manifest>

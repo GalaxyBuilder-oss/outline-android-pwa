@@ -56,6 +56,8 @@ dan terhadap server pengguna `https://outline.gbuilder.my.id`:
       `assembleDebug` + `bundleRelease`/`assembleRelease` ter-signing
       (keystore uji sekali pakai di luar repo, versi dari `-PAPP_VERSION_*`
       terverifikasi di artefak: `1.2.3`/`1020399`)
+- [x] Fase 2A: native read-first (`0.2.0-alpha.1`) — koleksi/pohon/search/reader
+      ProseMirror + cache offline via API key `ol_api_` (OAuth menyusul)
 - [ ] Fase 1P: paket Play Store (signing, listing, kebijakan privasi)
 
 ## Build: GitHub Actions saja, tanpa build lokal

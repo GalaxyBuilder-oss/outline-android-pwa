@@ -523,7 +523,7 @@ Sisanya masih harus diketahui:
 | 1C | WebView MVP: manajer multi-server, onboarding+validasi URL, hardening, file upload/download, offline page, uji login IdP, nilai tambah native (§6.2.9) | 1–2 minggu |
 | 1P | Paket Play Store: signing, listing, kebijakan privasi, Data Safety, rilis tertutup→produksi | 2–5 hari + waktu review Play |
 | 2 | Push FCM, shortcut lanjutan, share target masuk, perbaikan UX | 1 minggu+ |
-| 2A (opsional) | Hybrid native (§14): spike reader API → layar native baca/search/inbox + buat dokumen; editor tetap WebView | spike 3–7 hari; hybrid 3–6 minggu |
+| 2A | Native read-first (§14): reader/search/koleksi native + cache offline (alpha 0.2.0-alpha.1); lanjut OAuth PKCE, gambar, komentar, sync | increment pertama selesai; lanjutan bertahap |
 | 3 (opsional) | Fork klien Outline: offline shell + IndexedDB store | di luar wrapper, terpisah |
 
 \* Estimasi untuk satu developer, belum termasuk review Play Store dan
@@ -622,6 +622,20 @@ dengan API: cache Room/SQLite lokal untuk pohon + isi dokumen starred/recent,
 antrean tulis, dan resolusi konflik memakai `lastRevision` (acara 409 →
 tampilkan dialog "dokumen berubah di server"). Ini keunggulan nyata yang
 tidak bisa ditiru wrapper.
+
+**Status implementasi (alpha `0.2.0-alpha.1`):** jalur native read-first
+sudah dibuat di APK yang sama — `OutlineApiClient` (RPC: `auth.info`,
+`collections.list` berhalaman, `collections.documents`,
+`documents.search`, `documents.info` v3 ProseMirror), `TokenStore`
+(AES-256-GCM Android Keystore), layar `NativeHomeActivity` (koleksi +
+pencarian), `NativeTreeActivity` (pohon), `NativeReaderActivity`
+(renderer ProseMirror: heading/paragraf/list/checkbox/code/quote/tabel
+fallback/gambar placeholder + cache offline per dokumen), tombol **Baca**
+di `ServersActivity`, dan tombol "Buka di editor web" kembali ke WebView.
+Belum termasuk: login OAuth PKCE (baru API key `ol_api_`), gambar in-line
+(perlu resolusi `attachments.redirect` ber-token), komentar, sync Room &
+starred, dan editor native. Gate berikutnya: uji di perangkat dengan API
+key scoped-read di server nyata.
 
 ### 14.6 Estimasi & urutan yang disarankan
 

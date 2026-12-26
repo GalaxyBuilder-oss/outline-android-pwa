@@ -49,6 +49,10 @@ class ServersActivity : AppCompatActivity() {
             Login email memakai magic link: setelah memasukkan email di
             dalam app, salin URL lengkap dari email Anda lalu gunakan
             tombol "Tempel link masuk" di layar utama.
+
+            Tombol "Baca" membuka mode baca native (daftar koleksi, pohon
+            dokumen, pencarian, reader) langsung dari API Outline — butuh
+            API key `ol_api_…` dari Settings → API & Apps di web server ini.
         """.trimIndent()
 
         addButton.setOnClickListener { addServer() }
@@ -94,12 +98,17 @@ class ServersActivity : AppCompatActivity() {
                 text = "Buka"
                 setOnClickListener { openServer(server) }
             }
+            val readButton = Button(this).apply {
+                text = "Baca"
+                setOnClickListener { openNativeReader(server) }
+            }
             val deleteButton = Button(this).apply {
                 text = "Hapus"
                 setOnClickListener { confirmDelete(server) }
             }
             row.addView(labels)
             row.addView(openButton)
+            row.addView(readButton)
             row.addView(deleteButton)
             serverList.addView(row)
         }
@@ -115,6 +124,89 @@ class ServersActivity : AppCompatActivity() {
         startActivity(Intent(this, MainActivity::class.java))
     }
 
+    /** Masuk mode baca native (§14): butuh API token tersimpan, selain itu minta token dulu. */
+    private fun openNativeReader(server: ServerEntry) {
+        if (TokenStore(this).hasToken(server.origin)) {
+            store.setCurrentId(server.id)
+            startActivity(
+                Intent(this, NativeHomeActivity::class.java).apply {
+                    putExtra(NativeHomeActivity.EXTRA_ORIGIN, server.origin)
+                }
+            )
+        } else {
+            promptApiToken(server)
+        }
+    }
+
+    /**
+     * Minta API key Outline (diawali `ol_api_`) untuk akses baca native.
+     * Token divalidasi dengan `auth.info` SEBELUM disimpan (terenkripsi di
+     * TokenStore) — tidak pernah di-log. Pembuatan key: web Outline →
+     * Settings → API & Apps, disarankan scope baca (`read` /
+     * `documents:read` + `collections:read`) dengan masa berlaku.
+     */
+    private fun promptApiToken(server: ServerEntry) {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 32, 48, 0)
+        }
+        val info = TextView(this).apply {
+            text = "Mode baca native memakai API Outline. Buat API key di web Outline " +
+                "server ini (Settings → API & Apps, mulai dengan `ol_api_`), disarankan " +
+                "scope baca saja, lalu tempel di sini. Token disimpan terenkripsi di perangkat."
+            textSize = 13f
+        }
+        val input = EditText(this).apply {
+            hint = "ol_api_…"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        container.addView(info)
+        container.addView(input)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Token API — ${server.host}")
+            .setView(container)
+            .setPositiveButton("Simpan & periksa", null)
+            .setNegativeButton("Batal", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val token = input.text.toString().trim()
+                if (!token.startsWith("ol_api_")) {
+                    Toast.makeText(this, "Token harus diawali ol_api_ (API key Outline).", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                Thread {
+                    val outcome = runCatching {
+                        OutlineApiClient(server.origin) { token }.authInfoName()
+                    }
+                    runOnUiThread {
+                        outcome.fold(
+                            onSuccess = { userName ->
+                                TokenStore(this).save(server.origin, token)
+                                input.text.clear()
+                                dialog.dismiss()
+                                Toast.makeText(
+                                    this,
+                                    "Token tersimpan (masuk sebagai $userName)",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                openNativeReader(server)
+                            },
+                            onFailure = { e ->
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                                Toast.makeText(this, "Token ditolak: ${e.message}", Toast.LENGTH_LONG).show()
+                            }
+                        )
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
+    }
+
     private fun confirmDelete(server: ServerEntry) {
         AlertDialog.Builder(this)
             .setTitle("Hapus server?")
@@ -124,6 +216,7 @@ class ServersActivity : AppCompatActivity() {
             )
             .setPositiveButton("Hapus") { _, _ ->
                 store.remove(server.id)
+                TokenStore(this).delete(server.origin)
                 CookieManager.getInstance().removeAllCookies(null)
                 CookieManager.getInstance().flush()
                 renderServers()
