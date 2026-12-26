@@ -1,0 +1,13 @@
+[
+  {
+    "$comment": "CONTOH untuk disalin ke https://<domain-outline>/.well-known/assetlinks.json — tanpa redirect, content-type application/json, dan HAPUS field $comment ini sebelum diterbitkan. Ganti sha256_cert_fingerprints dengan fingerprint SHA-256 sertifikat signing APK/AAB (untuk Play App Signing: fingerprint sertifikat yang diterbitkan Play). File ini dibutuhkan untuk (a) TWA dan (b) mode WebAuthn FOR_APP di WebView; daftarkan fingerprint keystore upload DAN sertifikat Play App Signing agar APK sideload CI dan build Play sama-sama terverifikasi. Untuk passkey, server Outline stock juga harus mengizinkan origin android:apk-key-hash:<base64url fingerprint> (patch expectedOrigin di fork) — lihat docs/RANCANGAN.md §6.2.3.",
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.contoh.outline",
+      "sha256_cert_fingerprints": [
+        "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+      ]
+    }
+  }
+]

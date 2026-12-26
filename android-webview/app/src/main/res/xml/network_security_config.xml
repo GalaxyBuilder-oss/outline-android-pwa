@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Server Outline wajib HTTPS. Cleartext dimatikan total di level aplikasi;
+     server http:// hanya akan gagal dimuat (sesuai desain §6.2.1 rancangan). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

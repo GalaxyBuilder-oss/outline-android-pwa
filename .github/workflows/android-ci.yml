@@ -1,0 +1,55 @@
+name: Android CI (cek sebelum tag)
+
+# BUKAN build rilis: commit biasa (push ke main / PR) hanya menjalankan
+# tes compile di sini — memastikan kode bisa ter-compile, lolos lint dan
+# unit test — supaya error ketahuan SEBELUM tag rilis dibuat. Tidak ada
+# artefak rilis dan tidak ada upload ke mana pun dari workflow ini.
+# Artefak rilis (AAB/APK ter-signing) hanya dihasilkan workflow
+# android-release.yml dari push tag v*.*.*. Lihat docs/RANCANGAN.md §9.1.
+# Workflow ini aktif setelah proyek Gradle ada di android-webview/ (Fase 1C).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 35 (sesuai compileSdk proyek)
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile, lint, unit test (debug)
+        working-directory: android-webview
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug \
+            -PAPP_VERSION_NAME="0.0.0-ci" -PAPP_VERSION_CODE=1 \
+            --stacktrace
+
+      - name: Upload APK debug (hanya untuk uji, bukan rilis)
+        uses: actions/upload-artifact@v4
+        with:
+          name: outline-android-debug-${{ github.sha }}
+          path: android-webview/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7

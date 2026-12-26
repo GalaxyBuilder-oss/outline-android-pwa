@@ -1,0 +1,25 @@
+{
+  "$comment": "CONTOH hasil `npx @bubblewrap/cli init --manifest=<URL manifest Outline>`. Nilai host/startUrl/theme di bawah diganti sesuai server target; packageId bersifat permanen — tentukan sekali di awal.",
+  "packageId": "id.contoh.outline",
+  "host": "wiki.contoh-perusahaan.id",
+  "name": "Outline",
+  "launcherName": "Outline",
+  "display": "standalone",
+  "themeColor": "#ffffff",
+  "navigationColor": "#ffffff",
+  "backgroundColor": "#ffffff",
+  "startUrl": "/",
+  "iconUrl": "https://wiki.contoh-perusahaan.id/images/icon-512.png",
+  "maskableIconUrl": "https://wiki.contoh-perusahaan.id/images/icon-maskable-512.png",
+  "signingKey": {
+    "path": "../outline.keystore",
+    "alias": "outline"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "minSdkVersion": 21,
+  "webManifestUrl": "https://wiki.contoh-perusahaan.id/static/manifest.webmanifest",
+  "fullScopeUrl": "https://wiki.contoh-perusahaan.id/",
+  "orientation": "default",
+  "shortcuts": []
+}
