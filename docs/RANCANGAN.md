@@ -630,12 +630,24 @@ sudah dibuat di APK yang sama — `OutlineApiClient` (RPC: `auth.info`,
 (AES-256-GCM Android Keystore), layar `NativeHomeActivity` (koleksi +
 pencarian), `NativeTreeActivity` (pohon), `NativeReaderActivity`
 (renderer ProseMirror: heading/paragraf/list/checkbox/code/quote/tabel
-fallback/gambar placeholder + cache offline per dokumen), tombol **Baca**
-di `ServersActivity`, dan tombol "Buka di editor web" kembali ke WebView.
-Belum termasuk: login OAuth PKCE (baru API key `ol_api_`), gambar in-line
-(perlu resolusi `attachments.redirect` ber-token), komentar, sync Room &
-starred, dan editor native. Gate berikutnya: uji di perangkat dengan API
-key scoped-read di server nyata.
+fallback/gambar via resolusi `attachments.redirect` ber-token + cache
+offline per dokumen), tombol **Baca** di `ServersActivity`, dan tombol
+"Buka di editor web" kembali ke WebView.
+Alpha `0.2.0-alpha.2` menambahkan: (a) **pengecekan update dari GitHub
+Releases** di layar utama (`GitHubUpdateClient` memakai daftar releases —
+bukan `/releases/latest` yang mengecualikan prerelease — plus
+`UpdateVersion` untuk membandingkan tag alpha/beta/rc/final; repo harus
+**publik** agar bisa dicek tanpa login, repo private menjawab 404 dan
+ditampilkan sebagai pesan jelas, token tidak pernah ditanamkan di app);
+(b) **gambar in-line** di reader (resolver mengikuti redirect attachment
+dengan Bearer hanya ke origin server, URL storage bertanda tangan dibuka
+tanpa token); (c) **gaya visual disamakan dengan tema web resmi**
+(`OutlineStyle`: token light/dark dari `shared/styles/theme.ts` —
+background putih/almostBlack, teks `#111319`/`#E6E6E6`, divider `#DAE1E9`,
+aksen `#0366D6`, tombol netral berborder tipis, titlebar WebView putih).
+Belum termasuk: login OAuth PKCE (baru API key `ol_api_`), komentar,
+sync Room & starred, dan editor native. Gate berikutnya: uji di perangkat
+dengan API key scoped-read di server nyata + perilaku passkey.
 
 ### 14.6 Estimasi & urutan yang disarankan
 

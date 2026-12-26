@@ -1,6 +1,7 @@
 package my.id.gbuilder.outline
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
@@ -25,6 +26,10 @@ class ServersActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var addButton: Button
     private lateinit var helpText: TextView
+    private lateinit var updateButton: Button
+    private lateinit var updateStatusText: TextView
+    private var checkingUpdate = false
+    private var pendingUpdate: GhRelease? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +41,23 @@ class ServersActivity : AppCompatActivity() {
         statusText = findViewById(R.id.statusText)
         addButton = findViewById(R.id.addButton)
         helpText = findViewById(R.id.helpText)
+        updateButton = findViewById(R.id.updateButton)
+        updateStatusText = findViewById(R.id.updateStatusText)
+
+        // Gaya mengikuti tema web Outline (OutlineStyle, token dari theme.ts).
+        val palette = OutlineStyle.palette(this)
+        findViewById<View>(R.id.serverList).rootView.setBackgroundColor(palette.background)
+        findViewById<TextView>(R.id.screenTitle).apply {
+            setTextColor(palette.textPrimary)
+            typeface = OutlineStyle.mediumTypeface()
+        }
+        findViewById<TextView>(R.id.screenSubtitle).setTextColor(palette.textSecondary)
+        statusText.setTextColor(palette.textSecondary)
+        helpText.setTextColor(palette.textTertiary)
+        updateStatusText.setTextColor(palette.textSecondary)
+        OutlineStyle.styleInput(inputUrl, this)
+        OutlineStyle.styleNeutralButton(addButton, this)
+        OutlineStyle.styleNeutralButton(updateButton, this)
 
         helpText.text = """
             Login passkey: pada Android 14 atau lebih baru, passkey dapat
@@ -56,6 +78,70 @@ class ServersActivity : AppCompatActivity() {
         """.trimIndent()
 
         addButton.setOnClickListener { addServer() }
+        updateButton.setOnClickListener {
+            val pending = pendingUpdate
+            if (pending != null) {
+                openReleasePage(pending)
+            } else {
+                checkForUpdates()
+            }
+        }
+        // Pemeriksaan otomatis sekali saat layar utama dibuat (§15 rancangan).
+        checkForUpdates()
+    }
+
+    private fun currentVersionName(): String = try {
+        @Suppress("DEPRECATION")
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+    } catch (e: Exception) {
+        "?"
+    }
+
+    private fun checkForUpdates() {
+        if (checkingUpdate) return
+        checkingUpdate = true
+        updateButton.isEnabled = false
+        updateStatusText.text = "Memeriksa update di GitHub…"
+        Thread {
+            val outcome = runCatching { GitHubUpdateClient.fetchLatestRelease() }
+            runOnUiThread {
+                checkingUpdate = false
+                updateButton.isEnabled = true
+                outcome.fold(
+                    onSuccess = { release ->
+                        if (UpdateVersion.isNewer(release.tagName, currentVersionName())) {
+                            pendingUpdate = release
+                            updateButton.text = "Buka update ${release.tagName}"
+                            updateStatusText.text =
+                                "Update tersedia: ${release.tagName}" +
+                                    if (release.isPrerelease) " (prerelease)" else "" +
+                                    " — ketuk tombol di atas untuk membuka halaman rilis."
+                        } else {
+                            pendingUpdate = null
+                            updateButton.text = "Periksa update di GitHub"
+                            updateStatusText.text =
+                                "App sudah versi terbaru (${currentVersionName()})."
+                        }
+                    },
+                    onFailure = { e ->
+                        updateStatusText.text = "Tidak dapat memeriksa update: ${e.message}"
+                    }
+                )
+            }
+        }.start()
+    }
+
+    private fun openReleasePage(release: GhRelease) {
+        val url = release.htmlUrl.ifBlank { release.apkDownloadUrl.orEmpty() }
+        if (url.isBlank()) {
+            Toast.makeText(this, "URL rilis tidak tersedia", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: Exception) {
+            Toast.makeText(this, "Tidak ada aplikasi untuk membuka halaman rilis", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onResume() {
@@ -83,27 +169,36 @@ class ServersActivity : AppCompatActivity() {
             }
             val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             labels.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            val rowPalette = OutlineStyle.palette(this)
             labels.addView(TextView(this).apply {
                 text = server.origin + if (isCurrent) "  (aktif)" else ""
                 textSize = 16f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(rowPalette.textPrimary)
+                typeface = OutlineStyle.mediumTypeface()
             })
             labels.addView(TextView(this).apply {
                 text = providerSummary(server)
                 textSize = 12f
+                setTextColor(rowPalette.textSecondary)
             })
             labels.setOnClickListener { openServer(server) }
 
             val openButton = Button(this).apply {
                 text = "Buka"
+                OutlineStyle.styleNeutralButton(this, this@ServersActivity)
+                textSize = 12f
                 setOnClickListener { openServer(server) }
             }
             val readButton = Button(this).apply {
                 text = "Baca"
+                OutlineStyle.styleNeutralButton(this, this@ServersActivity)
+                textSize = 12f
                 setOnClickListener { openNativeReader(server) }
             }
             val deleteButton = Button(this).apply {
                 text = "Hapus"
+                OutlineStyle.styleNeutralButton(this, this@ServersActivity)
+                textSize = 12f
                 setOnClickListener { confirmDelete(server) }
             }
             row.addView(labels)

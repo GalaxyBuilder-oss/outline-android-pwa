@@ -7,7 +7,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#111827"
+        android:background="#FFFFFF"
         android:orientation="horizontal"
         android:padding="8dp">
 
@@ -19,7 +19,7 @@
             android:ellipsize="middle"
             android:singleLine="true"
             android:text="Outline"
-            android:textColor="@android:color/white"
+            android:textColor="#111319"
             android:textSize="15sp" />
 
         <Button
@@ -35,6 +35,11 @@
             android:layout_marginStart="8dp"
             android:text="Server" />
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#DAE1E9" />
 
     <ProgressBar
         android:id="@+id/progressBar"

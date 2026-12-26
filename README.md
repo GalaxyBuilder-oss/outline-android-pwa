@@ -58,6 +58,9 @@ dan terhadap server pengguna `https://outline.gbuilder.my.id`:
       terverifikasi di artefak: `1.2.3`/`1020399`)
 - [x] Fase 2A: native read-first (`0.2.0-alpha.1`) — koleksi/pohon/search/reader
       ProseMirror + cache offline via API key `ol_api_` (OAuth menyusul)
+- [x] Alpha 2 (`0.2.0-alpha.2`): cek update dari GitHub Releases di layar utama
+      (repo harus publik agar bisa dicek tanpa login), gambar in-line di reader,
+      gaya native disamakan dengan tema web Outline (`OutlineStyle`)
 - [ ] Fase 1P: paket Play Store (signing, listing, kebijakan privasi)
 
 ## Build: GitHub Actions saja, tanpa build lokal

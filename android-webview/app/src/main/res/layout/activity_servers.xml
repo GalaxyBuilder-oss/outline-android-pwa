@@ -10,6 +10,7 @@
         android:orientation="vertical">
 
         <TextView
+            android:id="@+id/screenTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Outline"
@@ -17,6 +18,7 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/screenSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
@@ -60,6 +62,20 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="Tambah &amp; periksa server" />
+
+        <Button
+            android:id="@+id/updateButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Periksa update di GitHub" />
+
+        <TextView
+            android:id="@+id/updateStatusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/helpText"

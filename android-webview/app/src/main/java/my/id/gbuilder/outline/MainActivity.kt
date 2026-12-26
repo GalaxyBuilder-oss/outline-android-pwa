@@ -3,6 +3,7 @@ package my.id.gbuilder.outline
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
@@ -79,6 +80,12 @@ class MainActivity : AppCompatActivity() {
         offlineMessage = findViewById(R.id.offlineMessage)
         serverTitle = findViewById(R.id.serverTitle)
         serverTitle.text = server.host
+        // Chrome WebView mengikuti titlebar web: putih, teks almostBlack,
+        // tombol netral, progress bar aksen tema (OutlineStyle).
+        OutlineStyle.styleNeutralButton(findViewById(R.id.pasteLinkButton), this)
+        OutlineStyle.styleNeutralButton(findViewById(R.id.serversButton), this)
+        progressBar.progressTintList =
+            ColorStateList.valueOf(OutlineStyle.palette(this).accent)
 
         findViewById<Button>(R.id.serversButton).setOnClickListener {
             startActivity(

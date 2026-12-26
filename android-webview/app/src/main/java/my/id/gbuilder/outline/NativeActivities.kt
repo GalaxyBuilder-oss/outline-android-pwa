@@ -37,13 +37,16 @@ private fun verticalRoot(activity: AppCompatActivity): LinearLayout =
     LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(48, 40, 48, 40)
+        // Latar mengikuti tema web Outline (putih di light, almostBlack di dark).
+        setBackgroundColor(OutlineStyle.palette(activity).background)
     }
 
 private fun titleText(activity: AppCompatActivity, text: String, size: Float = 22f): TextView =
     TextView(activity).apply {
         this.text = text
         textSize = size
-        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(OutlineStyle.palette(activity).textPrimary)
+        typeface = OutlineStyle.mediumTypeface()
         setPadding(0, 0, 0, 12)
     }
 
@@ -51,6 +54,7 @@ private fun bodyText(activity: AppCompatActivity, text: String = ""): TextView =
     TextView(activity).apply {
         this.text = text
         textSize = 14f
+        setTextColor(OutlineStyle.palette(activity).textSecondary)
         setPadding(0, 4, 0, 4)
     }
 
@@ -69,11 +73,13 @@ private fun rowButton(
     row.addView(TextView(activity).apply {
         this.text = title
         textSize = 16f
-        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(OutlineStyle.palette(activity).textPrimary)
+        typeface = OutlineStyle.mediumTypeface()
     })
     if (!subtitle.isNullOrBlank()) {
         row.addView(bodyText(activity, subtitle).apply { textSize = 12f })
     }
+    row.addView(OutlineStyle.dividerView(activity))
     return row
 }
 
@@ -117,8 +123,12 @@ class NativeHomeActivity : AppCompatActivity() {
         val queryInput = EditText(this).apply {
             hint = "Cari dokumen…"
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            OutlineStyle.styleInput(this, this@NativeHomeActivity)
         }
-        val searchButton = Button(this).apply { text = "Cari" }
+        val searchButton = Button(this).apply {
+            text = "Cari"
+            OutlineStyle.styleNeutralButton(this, this@NativeHomeActivity)
+        }
         searchRow.addView(queryInput)
         searchRow.addView(searchButton)
         root.addView(searchRow)
@@ -127,7 +137,10 @@ class NativeHomeActivity : AppCompatActivity() {
         content = column
         root.addView(scroll)
 
-        val webButton = Button(this).apply { text = "Buka versi web / editor" }
+        val webButton = Button(this).apply {
+            text = "Buka versi web / editor"
+            OutlineStyle.styleNeutralButton(this, this@NativeHomeActivity)
+        }
         webButton.setOnClickListener {
             ServerStore(this@NativeHomeActivity).setCurrentId(entry.id)
             startActivity(Intent(this@NativeHomeActivity, MainActivity::class.java))
@@ -273,13 +286,21 @@ class NativeReaderActivity : AppCompatActivity() {
         val root = verticalRoot(this)
         titleView = titleText(this, "Memuat…")
         root.addView(titleView)
-        metaView = bodyText(this)
+        metaView = bodyText(this).apply {
+            setTextColor(OutlineStyle.palette(this@NativeReaderActivity).textTertiary)
+        }
         root.addView(metaView)
 
         val buttonRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val reloadButton = Button(this).apply { text = "Muat ulang" }
+        val reloadButton = Button(this).apply {
+            text = "Muat ulang"
+            OutlineStyle.styleNeutralButton(this, this@NativeReaderActivity)
+        }
         reloadButton.setOnClickListener { loadDocument() }
-        val editorButton = Button(this).apply { text = "Buka di editor web" }
+        val editorButton = Button(this).apply {
+            text = "Buka di editor web"
+            OutlineStyle.styleNeutralButton(this, this@NativeReaderActivity)
+        }
         editorButton.setOnClickListener {
             serverEntryFor(this, origin)?.let { entry ->
                 ServerStore(this).setCurrentId(entry.id)
@@ -342,7 +363,9 @@ class NativeReaderActivity : AppCompatActivity() {
                 } else {
                     loaded.meta
                 }
-                ProseMirrorRenderer.renderInto(this, content, loaded.body)
+                ProseMirrorRenderer.renderInto(this, content, loaded.body) { src ->
+                    apiClientFor(this, origin).resolveAttachmentUrl(src)
+                }
             }
         }
     }

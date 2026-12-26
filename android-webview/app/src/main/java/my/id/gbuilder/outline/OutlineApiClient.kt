@@ -175,6 +175,54 @@ class OutlineApiClient(
         )
     }
 
+    /**
+     * Ubah src gambar `/api/attachments.redirect?id=…` menjadi URL berkas
+     * bertanda tangan (signed) yang bisa dibuka tanpa header auth.
+     * Mengikuti redirect satu per satu dengan HEAD: Bearer token hanya
+     * dikirim ke origin server sendiri, lompatan pertama ke host lain
+     * (storage) adalah jawabannya — tanpa mengunduh berkasnya.
+     */
+    fun resolveAttachmentUrl(src: String): String {
+        val trimmed = src.trim()
+        var url = when {
+            trimmed.startsWith("/") -> "$origin$trimmed"
+            else -> trimmed
+        }
+        val originHost = runCatching { java.net.URI(origin).host }.getOrNull()
+        repeat(5) {
+            val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return url
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "HEAD"
+                instanceFollowRedirects = false
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                setRequestProperty("User-Agent", USER_AGENT)
+                if (uri.host != null && uri.host.equals(originHost, ignoreCase = true)) {
+                    tokenProvider()?.let { setRequestProperty("Authorization", "Bearer $it") }
+                }
+            }
+            val status = conn.responseCode
+            if (status !in 300..399) return url
+            val location = conn.getHeaderField("Location") ?: return url
+            val next = when {
+                location.startsWith("http://", ignoreCase = true) ||
+                    location.startsWith("https://", ignoreCase = true) -> location
+                location.startsWith("/") -> {
+                    val scheme = uri.scheme ?: "https"
+                    val portPart = if (uri.port != -1) ":${uri.port}" else ""
+                    "$scheme://${uri.host}$portPart$location"
+                }
+                else -> return url
+            }
+            val nextHost = runCatching { java.net.URI(next).host }.getOrNull()
+            if (nextHost == null || !nextHost.equals(originHost, ignoreCase = true)) {
+                return next // URL storage bertanda tangan — selesai, jangan di-request dengan token
+            }
+            url = next
+        }
+        return url
+    }
+
     private fun readBody(conn: HttpURLConnection, status: Int): String {
         val stream = if (status in 200..399) conn.inputStream else conn.errorStream
             ?: return ""
