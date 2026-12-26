@@ -523,6 +523,7 @@ Sisanya masih harus diketahui:
 | 1C | WebView MVP: manajer multi-server, onboarding+validasi URL, hardening, file upload/download, offline page, uji login IdP, nilai tambah native (§6.2.9) | 1–2 minggu |
 | 1P | Paket Play Store: signing, listing, kebijakan privasi, Data Safety, rilis tertutup→produksi | 2–5 hari + waktu review Play |
 | 2 | Push FCM, shortcut lanjutan, share target masuk, perbaikan UX | 1 minggu+ |
+| 2A (opsional) | Hybrid native (§14): spike reader API → layar native baca/search/inbox + buat dokumen; editor tetap WebView | spike 3–7 hari; hybrid 3–6 minggu |
 | 3 (opsional) | Fork klien Outline: offline shell + IndexedDB store | di luar wrapper, terpisah |
 
 \* Estimasi untuk satu developer, belum termasuk review Play Store dan
@@ -546,9 +547,101 @@ outline-android-pwa/
                              AuthConfigClient, UrlRules (+ unit test)
 ```
 
+## 14. Dari wrapper ke integrasi penuh (native/hybrid) — studi kelayakan
+
+Pertanyaan: bisakah semua fitur Outline diintegrasikan sebagai fitur app
+sungguhan, bukan lagi wrapper WebView? **Bisa** — tapi itu berarti berpindah
+dari "shell WebView" ke *native client* yang berbicara ke API Outline.
+Rancangan ini tetap menjadikan wrapper (§6.2) sebagai fondasi dan jalur
+fallback; bagian ini menilai tiga tingkat ambisi di atasnya.
+
+### 14.1 Bukti kelayakan
+
+- API Outline adalah RPC lengkap: semua endpoint `POST /api/<metode>`
+  (JSON) dengan Bearer token — API key personal `ol_api_…` (bisa dibatasi
+  *scope* & masa berlaku, bisa dicabut) atau OAuth2 (scope `read`/`write`,
+  per-namespace, atau per-endpoint).
+- Dokumen tersimpan sebagai Markdown: `documents.create`/`update` menerima
+  `text` Markdown, `collectionId`/`parentDocumentId`, `publish`, dan
+  `documents.update` mendukung *optimistic concurrency* lewat `lastRevision`
+  (server balas 409 bila revision berubah) — fondasi edit native yang aman.
+- Preseden nyata: app native komunitas **Inkharbor** (Android, dikembangkan
+  satu orang) membuktikan pola ini jalan di server self-hosted: registrasi
+  OAuth PKCE sebagai *public client* via `/oauth/register` (tanpa secret,
+  dengan refresh token), `collections.documents` mengembalikan seluruh
+  pohon dalam satu request, `documents.info` dengan header `x-api-version: 3`
+  memberi JSON ProseMirror yang lebih mudah dirender native daripada
+  Markdown, gambar via `attachments.redirect` dengan Bearer token. Rilis
+  pertamanya read-only (browse, search, offline untuk starred/recent), lalu
+  bertambah komentar dan edit kecil. Syaratnya: redirect custom-scheme untuk
+  native client baru didukung server sejak **Outline 1.11.0** (PR #13945);
+  server lebih lama menolaknya — API key adalah fallback yang selalu bisa.
+
+### 14.2 Peta fitur × kesulitan
+
+| Kelompok fitur | Jalur API | Kesulitan | Keterangan |
+| --- | --- | --- | --- |
+| Browse: collections, pohon dokumen, list, search, starred/recent | `collections.list`, `collections.documents`, `documents.search`, dll. | Sedang — terbukti (Inkharbor) | Fondasi semua layar native |
+| Baca dokumen (t kaya: tabel, code, embed, math, gambar dari `fs.*`) | `documents.info` (ProseMirror JSON) | Sedang–berat | Renderer Compose harus menutup semua node ProseMirror incl. embed eksternal |
+| Tulis non-editor: buat dokumen Markdown, rename/move/archive/trash, checklist | `documents.create/update/move/archive…` | Sedang | Konflik ditangani `lastRevision` (409) |
+| Komentar & reaksi, inbox/notifikasi | endpoint comments/notifications (dibuktikan Inkharbor untuk komentar) | Sedang | Inbox native = nilai tambah Play Store yang kuat |
+| Upload lampiran | `attachments.create` → upload → `attachments.complete` (pola resmi) | Sedang | |
+| Revisi/history & restore, shares/permissions | endpoint revisions/shares ACL | Sedang–berat | Bergantung kelengkapan endpoint per versi server |
+| **Editor kaya + kolaborasi real-time** (ProseMirror ↔ Yjs/Hocuspocus, presence/kursor, slash commands, paste HTML, mentions, embed dinamis) | WebSocket kolaborasi web | **Sangat berat** | Komponen termahal; parity bergerak terus mengikuti rilis web. Inilah alasan Inkharbor menundanya paling akhir |
+| Admin: users/groups, invitations, API keys, integrasi, import/export tim | endpoint admin bervariasi | Berat, nilai rendah di mobile | Rekomendasi: tetap di web; app mobile adalah client konsumsi+karya ringan |
+
+### 14.3 Tiga jalur
+
+- **A. Hybrid (direkomendasikan).** Satu APK yang sama: layar native untuk
+  beranda/pencarian/reader antrean offline/notifikasi + buat dokumen cepat
+  (Markdown polos) + *share target* Android, sementara pengeditan kaya tetap
+  "**Buka di editor**" membuka `MainActivity` WebView yang sudah ada.
+  Masalah yang harus diselesaikan sadar: **sesi ganda** — token native
+  (OAuth/API key) terpisah dari cookie sesi WebView, jadi user bisa diminta
+  login dua kali dengan cara berbeda. Mitigasi ada di §14.4.
+- **B. Native read-first.** Pola Inkharbor: reader penuh + offline,
+  komentar, edit kecil; editor kaya menyusul bila pernah. Biaya pemeliharaan
+  menengah, risiko parity terkendali.
+- **C. Native full-parity (big-bang).** Termasuk editor Yjs real-time.
+  Secara teknis bisa, secara ekonomi tidak masuk akal untuk satu developer:
+  estimasi beberapa bulan penuh-waktu *dan* pemeliharaan berkelanjutan
+  mengejar perubahan editor web tiap rilis. Tidak direkomendasikan.
+
+### 14.4 Autentikasi untuk jalur native (penentu)
+
+| Opsi | Cara | Syarat/risiko |
+| --- | --- | --- |
+| OAuth2 PKCE *public client* (direkomendasikan) | App mendaftar sendiri via `POST /oauth/register`, user menyetujui di tab browser/Auth Tab (`/oauth/authorize`), kode ditukar menjadi access+refresh token; redirect custom-scheme `my.app:/oauth2redirect` | Server ≥ 1.11.0 untuk custom scheme. Token refresh disimpan terenkripsi (Android Keystore). Bonus: halaman login provider (termasuk passkey di browser, origin https) berjalan dalam konteks browser — pemeriksaan origin server terpenuhi tanpa patch |
+| API key personal | User menempel `ol_api_…` dari Settings → API & Apps (scoped + kadaluarsa) | Paling sederhana untuk spike/prototipe; perlakukan sebagai password, simpan terenkripsi, jangan log |
+| Pakai ulang cookie WebView + CSRF | Ekstrak cookie sesi dari `CookieManager` WebView lalu panggil API dengan cookie + header `x-csrf-token` | Satu sesi untuk native+editor, tetapi mekanisme internal web yang tidak stabil antar versi — hanya layak sebagai spike terukur, bukan fondasi |
+
+### 14.5 Offline: keunggulan struktural native
+
+Kelemahan offline web Outline (§8) **tidak** menular ke native client seeded
+dengan API: cache Room/SQLite lokal untuk pohon + isi dokumen starred/recent,
+antrean tulis, dan resolusi konflik memakai `lastRevision` (acara 409 →
+tampilkan dialog "dokumen berubah di server"). Ini keunggulan nyata yang
+tidak bisa ditiru wrapper.
+
+### 14.6 Estimasi & urutan yang disarankan
+
+| Langkah | Isi | Estimasi kasar (1 developer) |
+| --- | --- | --- |
+| Spike read-only | 1 layar: list/search/reader dari 1 server (API key tempel), validasi bentuk respons di versi server nyata user | 3–7 hari |
+| Hybrid v1 (jalur A) | Beranda native + reader ProseMirror + inbox + buat dokumen Markdown + share target; editor tetap WebView | 3–6 minggu |
+| Native read-first penuh (jalur B) | + offline sync, komentar, lampiran | + 1–3 bulan bertahap |
+| Editor kaya real-time (jalur C) | Yjs/ProseMirror native | 3–6 bulan+ dan tidak pernah "selesai" — hanya bila ada kebutuhan bisnis eksplisit |
+
+Kode yang sudah ada dapat dipakai ulang langsung: `ServerStore`,
+`AuthConfigClient`, `UrlRules`, dan seluruh `MainActivity` menjadi layar
+editor fallback pada jalur A; layar native baru tinggal menambah modul
+`data` (API client + Room) dan `ui` di APK yang sama.
+
 ## Referensi
 - Outline — Mobile (PWA di Android/iOS): docs.getoutline.com/s/guide/doc/mobile-app-Ez4bmY6VDD
 - Outline `vite.config.mts` (manifest & Workbox): github.com/outline/outline
 - Diskusi offline-first #12582 & PR precache shell #13033; preseden client native #13941: github.com/outline/outline/discussions
 - Chrome — Trusted Web Activity & Bubblewrap: developer.chrome.com/docs/android/trusted-web-activity; web.dev/articles/using-a-pwa-in-your-android-app
 - Android WebView hardening: developer.android.com/develop/ui/views/layout/webapps/webview
+- Outline API (RPC, API key `ol_api_`, OAuth2, `documents.create/update` Markdown): getoutline.com/developers
+- Preseden native client Inkharbor (OAuth PKCE, `collections.documents`, ProseMirror JSON): github.com/outline/outline/discussions/13941; custom-scheme redirect PR #13945 (_outline 1.11.0)
