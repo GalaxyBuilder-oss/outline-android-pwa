@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Tentukan versi dari tag
         id: version
@@ -62,16 +62,22 @@ jobs:
           exit $missing
 
       - name: Setup JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
+      # Runner GitHub ubuntu sudah menyediakan Android SDK + sdkmanager di
+      # $ANDROID_HOME. android-actions/setup-android@v3 tidak dipakai karena
+      # gagal memasang cmdline-tools terbaru (paket legacy 'tools' sudah
+      # tidak ada di manifest repositori SDK).
       - name: Install Android SDK 35 (sesuai compileSdk proyek)
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        shell: bash
+        run: |
+          SDKMGR="$(command -v sdkmanager || echo "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager")"
+          echo "sdkmanager: $SDKMGR"
+          yes | "$SDKMGR" --licenses >/dev/null || true
+          "$SDKMGR" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
