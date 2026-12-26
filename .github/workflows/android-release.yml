@@ -1,7 +1,9 @@
 name: Android Release (dari tag)
 
 # Build rilis HANYA dari push tag, misal:
-#   git tag v1.2.3 && git push origin v1.2.3
+#   git tag v1.2.3 && git push origin v1.2.3          (rilis final)
+#   git tag v0.1.0-alpha.1 && git push origin v0.1.0-alpha.1  (prerelease alpha;
+#                                        beta/rc dengan pola sama: -beta.N, -rc.N)
 # Hasil: AAB + APK ter-signing dilampirkan ke GitHub Release.
 # Upload ke Play Store (track internal) hanya bila repo variable
 # PLAY_PUBLISH_ENABLED = "true" (lihat docs/RANCANGAN.md §9.1).
@@ -33,13 +35,37 @@ jobs:
         shell: bash
         run: |
           TAG="${GITHUB_REF_NAME#v}"
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$TAG"
+          BASE="${TAG%%-*}"
+          PRE=""
+          if [[ "$TAG" == *-* ]]; then PRE="${TAG#*-}"; fi
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
           if ! [[ "$MAJOR" =~ ^[0-9]+$ && "$MINOR" =~ ^[0-9]+$ && "$PATCH" =~ ^[0-9]+$ ]]; then
-            echo "::error::Tag harus format vMAJOR.MINOR.PATCH (angka), dapat: $GITHUB_REF_NAME"
+            echo "::error::Tag harus format vMAJOR.MINOR.PATCH atau vMAJOR.MINOR.PATCH-alpha.N / -beta.N / -rc.N, dapat: $GITHUB_REF_NAME"
             exit 1
           fi
-          # versionCode monoton dari tag: v1.2.3 -> 10203 (minor/patch harus < 100)
-          CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+          # versionCode: MAJOR*1000000 + MINOR*10000 + PATCH*100 + STAGE
+          # STAGE: final=99, alpha.N=N (1-49), beta.N=50+N (1-24), rc.N=75+N (1-24)
+          # Contoh: v0.1.0-alpha.1 -> 10001, v0.1.0 -> 10099, v1.2.3 -> 1020399
+          STAGE=99
+          if [ -n "$PRE" ]; then
+            if [[ "$PRE" =~ ^alpha\.([0-9]+)$ ]]; then
+              N=$((10#${BASH_REMATCH[1]}))
+              [ "$N" -ge 1 ] && [ "$N" -le 49 ] || { echo "::error::alpha.N harus 1-49, dapat: $PRE"; exit 1; }
+              STAGE=$N
+            elif [[ "$PRE" =~ ^beta\.([0-9]+)$ ]]; then
+              N=$((10#${BASH_REMATCH[1]}))
+              [ "$N" -ge 1 ] && [ "$N" -le 24 ] || { echo "::error::beta.N harus 1-24, dapat: $PRE"; exit 1; }
+              STAGE=$((50 + N))
+            elif [[ "$PRE" =~ ^rc\.([0-9]+)$ ]]; then
+              N=$((10#${BASH_REMATCH[1]}))
+              [ "$N" -ge 1 ] && [ "$N" -le 24 ] || { echo "::error::rc.N harus 1-24, dapat: $PRE"; exit 1; }
+              STAGE=$((75 + N))
+            else
+              echo "::error::Suffix prerelease harus alpha.N / beta.N / rc.N, dapat: $PRE"
+              exit 1
+            fi
+          fi
+          CODE=$(( 10#$MAJOR * 1000000 + 10#$MINOR * 10000 + 10#$PATCH * 100 + STAGE ))
           echo "version_name=$TAG" >> "$GITHUB_OUTPUT"
           echo "version_code=$CODE" >> "$GITHUB_OUTPUT"
           echo "versionName=$TAG versionCode=$CODE"
@@ -119,6 +145,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             android-webview/app/build/outputs/bundle/release/*.aab
             android-webview/app/build/outputs/apk/release/*.apk

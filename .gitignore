@@ -1,0 +1,12 @@
+# Signing keystore & kredensial lokal — JANGAN PERNAH ter-commit.
+# Berlaku di semua folder (tanpa slash = cocok di level mana pun).
+*.keystore
+*.jks
+*.key
+local.properties
+
+# Build output
+.gradle/
+build/
+app/build/
+android-webview/app/build/

@@ -428,9 +428,14 @@ Catatan: workflow baru benar-benar berjalan setelah proyek Gradle ada di
 Gradle — itu gerbang yang memang diharapkan, bukan bug workflow.
 
 **Versi dari tag (satu-satunya sumber kebenaran):**
-`versionName` = tag tanpa `v` (`v1.2.3` → `1.2.3`), dan
-`versionCode = MAJOR*10000 + MINOR*100 + PATCH` (`v1.2.3` → `10203`;
-minor/patch harus < 100). Workflow meneruskannya sebagai
+`versionName` = tag tanpa `v` (`v1.2.3` → `1.2.3`;
+`v0.1.0-alpha.1` → `0.1.0-alpha.1`), dan
+`versionCode = MAJOR*1000000 + MINOR*10000 + PATCH*100 + STAGE` dengan
+STAGE final=99, `alpha.N`=N (1–49), `beta.N`=50+N, `rc.N`=75+N — sehingga
+urutan dalam satu triple selalu alpha < beta < rc < final
+(`v0.1.0-alpha.1` → `10001`, `v0.1.0` → `10099`, `v1.2.3` → `1020399`).
+Tag ber-suffix `-alpha/-beta/-rc` otomatis menjadi GitHub Release
+*prerelease*. Workflow meneruskannya sebagai
 `-PAPP_VERSION_NAME` / `-PAPP_VERSION_CODE`; kontrak di
 `android-webview/app/build.gradle.kts`:
 ```kotlin

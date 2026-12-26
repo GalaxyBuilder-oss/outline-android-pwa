@@ -55,7 +55,7 @@ dan terhadap server pengguna `https://outline.gbuilder.my.id`:
 - [x] Terverifikasi: `testDebugUnitTest` + `lintDebug` (0 error) +
       `assembleDebug` + `bundleRelease`/`assembleRelease` ter-signing
       (keystore uji sekali pakai di luar repo, versi dari `-PAPP_VERSION_*`
-      terverifikasi di artefak: `1.2.3`/`10203`)
+      terverifikasi di artefak: `1.2.3`/`1020399`)
 - [ ] Fase 1P: paket Play Store (signing, listing, kebijakan privasi)
 
 ## Build: GitHub Actions saja, tanpa build lokal
@@ -66,7 +66,8 @@ dan terhadap server pengguna `https://outline.gbuilder.my.id`:
 | `git tag v1.2.3 && git push origin v1.2.3` | Workflow `android-release.yml` membangun AAB + APK **ter-signing**, melampirkannya ke GitHub Release, dan (bila variable `PLAY_PUBLISH_ENABLED=true`) meng-upload AAB ke track internal Play sebagai draft |
 
 Versi app diambil dari tag: `v1.2.3` → versionName `1.2.3`, versionCode
-`10203`. Sebelum tag rilis pertama, set sekali secrets signing di
+`1020399`; tag alpha/beta/rc (`v0.1.0-alpha.1` → `0.1.0-alpha.1`/`10001`)
+menjadi GitHub Release *prerelease*. Sebelum tag rilis pertama, set sekali secrets signing di
 *Settings → Secrets and variables → Actions* (`ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`)
 — detil dan peringatan keystore ada di `docs/RANCANGAN.md` §9.1.

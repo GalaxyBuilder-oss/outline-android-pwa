@@ -2,7 +2,7 @@ import java.util.Properties
 
 // Kontrak versi dari GitHub Actions (docs/RANCANGAN.md §9.1):
 // workflow push tag meneruskan -PAPP_VERSION_NAME / -PAPP_VERSION_CODE dari tag
-// git (v1.2.3 -> "1.2.3" / 10203). Tanpa property itu (compile CI biasa),
+// git (v1.2.3 -> "1.2.3" / 1020399). Tanpa property itu (compile CI biasa),
 // dipakai nilai aman di bawah.
 val appVersionName: String =
     (project.findProperty("APP_VERSION_NAME") as String?) ?: "0.0.0-dev"
